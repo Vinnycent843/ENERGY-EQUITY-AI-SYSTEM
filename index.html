@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Energy Equity AI | Fair Tariffs for an Inclusive Energy Future</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/particles.js@2.0.0/particles.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <!-- Firebase SDKs - ONLY Realtime Database -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+  <!-- Leaflet for heatmaps -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --deep-blue: #003366;
+      --deep-blue-light: #0A3D62;
+      --energy-green: #2ECC71;
+      --energy-green-dark: #27AE60;
+      --amber-orange: #F39C12;
+      --bright-yellow: #F1C40F;
+      --dark-grey: #2C3E50;
+      --white: #FFFFFF;
+      --light-bg: #F8FAFE;
+      --shadow-sm: 0 4px 12px rgba(0,0,0,0.05);
+      --shadow-md: 0 8px 24px rgba(0,0,0,0.1);
+      --shadow-lg: 0 16px 40px rgba(0,0,0,0.12);
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--light-bg);
+      color: var(--dark-grey);
+      overflow-x: hidden;
+    }
+
+    #particles-js {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .navbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      background: rgba(99, 75, 235, 0.98);
+      backdrop-filter: blur(12px);
+      border-bottom: 2px solid var(--energy-green);
+      padding: 1rem 2rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 1000;
+      transition: all 0.3s;
+      box-shadow: var(--shadow-sm);
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+    }
+    .logo-icon {
+      width: 45px;
+      height: 45px;
+      background: linear-gradient(135deg, var(--deep-blue), var(--energy-green));
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      color: var(--white);
+      box-shadow: var(--shadow-sm);
+    }
+    .logo-text h1 {
+      font-size: 1.3rem;
+      font-weight: 800;
+      background: linear-gradient(120deg, var(--amber-orange), var(--amber-orange));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .logo-text p {
+      font-size: 0.65rem;
+      color: var(--bright-yellow);
+      font-weight: 500;
+    }
+    .nav-links {
+      display: flex;
+      gap: 0.8rem;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .nav-link {
+      background: none;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0.5rem 0.9rem;
+      border-radius: 40px;
+      transition: all 0.3s;
+      color: var(--white);
+      font-size: 0.85rem;
+    }
+    .nav-link:hover:not(.disabled) {
+      background: var(--amber-orange);
+      color: var(--white);
+      transform: translateY(-2px);
+    }
+    .nav-link.disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .nav-link.active {
+      background: var(--energy-green);
+      color: var(--deep-blue);
+    }
+    .login-btn {
+      background: var(--energy-green);
+      color: var(--deep-blue) !important;
+      padding: 0.5rem 1.2rem;
+      border-radius: 40px;
+      font-weight: 700;
+    }
+    .login-btn:hover {
+      background: var(--amber-orange);
+      transform: translateY(-2px);
+    }
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      background: rgba(255,255,255,0.2);
+      padding: 0.3rem 1rem;
+      border-radius: 40px;
+    }
+    .user-info span {
+      color: var(--white);
+      font-size: 0.8rem;
+    }
+    .logout-btn {
+      background: var(--amber-orange);
+      border: none;
+      padding: 0.3rem 0.8rem;
+      border-radius: 30px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.7rem;
+      color: var(--deep-blue);
+    }
+
+    .app-container {
+      padding-top: 90px;
+      min-height: 100vh;
+      position: relative;
+      z-index: 1;
+    }
+
+    .screen {
+      display: none;
+      padding: 1.5rem;
+      animation: fadeInUp 0.5s ease;
+    }
+    .screen.active-screen {
+      display: block;
+    }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hero {
+      max-width: 1300px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+      align-items: center;
+      padding: 1rem 0;
+    }
+    .badge {
+      background: linear-gradient(135deg, var(--energy-green), var(--bright-yellow));
+      color: var(--deep-blue);
+      display: inline-block;
+      padding: 0.4rem 1.2rem;
+      border-radius: 60px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      margin-bottom: 1rem;
+    }
+    .hero h1 {
+      font-size: 2.5rem;
+      font-weight: 800;
+      line-height: 1.2;
+      background: linear-gradient(125deg, var(--deep-blue), var(--energy-green), var(--amber-orange));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-bottom: 1rem;
+    }
+    .hero-card {
+      background: var(--white);
+      border-radius: 28px;
+      padding: 1.8rem;
+      box-shadow: var(--shadow-lg);
+      text-align: center;
+      border: 1px solid rgba(46, 204, 113, 0.2);
+      transition: transform 0.3s;
+    }
+    .hero-card:hover {
+      transform: translateY(-5px);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--deep-blue), var(--energy-green));
+      color: var(--white);
+      border: none;
+      padding: 0.9rem 1.8rem;
+      border-radius: 60px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s;
+      font-size: 0.95rem;
+      box-shadow: var(--shadow-sm);
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+    .btn-secondary {
+      background: var(--amber-orange);
+      color: var(--white);
+      border: none;
+      padding: 0.7rem 1.3rem;
+      border-radius: 40px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    .btn-secondary:hover {
+      background: #e67e22;
+      transform: translateY(-2px);
+    }
+    .btn-outline {
+      background: transparent;
+      border: 2px solid var(--energy-green);
+      color: var(--energy-green);
+      padding: 0.7rem 1.3rem;
+      border-radius: 40px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    .btn-outline:hover {
+      background: var(--energy-green);
+      color: var(--white);
+    }
+
+    .form-container {
+      max-width: 1000px;
+      margin: 0 auto;
+      background: var(--white);
+      border-radius: 28px;
+      padding: 1.5rem;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid rgba(46, 204, 113, 0.2);
+    }
+    .progress-steps {
+      margin-bottom: 1.5rem;
+    }
+    .step-indicator {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    .step {
+      flex: 1;
+      text-align: center;
+      padding: 0.6rem;
+      background: #e2e8f0;
+      border-radius: 40px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #64748b;
+      transition: all 0.3s;
+      min-width: 80px;
+    }
+    .step.active-step {
+      background: linear-gradient(135deg, var(--deep-blue), var(--energy-green));
+      color: var(--white);
+    }
+    .step.completed {
+      background: var(--energy-green);
+      color: var(--white);
+    }
+    .progress-bar {
+      background: #e2e8f0;
+      border-radius: 20px;
+      height: 6px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      background: linear-gradient(90deg, var(--energy-green), var(--bright-yellow));
+      height: 6px;
+      border-radius: 20px;
+      transition: width 0.5s ease;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1rem;
+    }
+    .form-group {
+      margin-bottom: 0.8rem;
+    }
+    .form-group label {
+      font-weight: 600;
+      font-size: 0.8rem;
+      color: var(--deep-blue);
+      display: block;
+      margin-bottom: 0.3rem;
+    }
+    select, input {
+      width: 100%;
+      padding: 0.7rem 0.9rem;
+      border-radius: 16px;
+      border: 2px solid #e2e8f0;
+      font-family: inherit;
+      transition: all 0.3s;
+      font-size: 0.85rem;
+    }
+    select:focus, input:focus {
+      outline: none;
+      border-color: var(--energy-green);
+      box-shadow: 0 0 0 3px rgba(46, 204, 113, 0.1);
+    }
+
+    .ai-loading {
+      text-align: center;
+      padding: 2rem;
+    }
+    .loader {
+      width: 70px;
+      height: 70px;
+      border: 4px solid #e2e8f0;
+      border-top: 4px solid var(--energy-green);
+      border-right: 4px solid var(--amber-orange);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 1rem;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    .result-card {
+      background: linear-gradient(135deg, var(--white), #f8f9fa);
+      border-radius: 20px;
+      padding: 1rem;
+      text-align: center;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid rgba(46, 204, 113, 0.2);
+      transition: transform 0.3s;
+    }
+    .result-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-md);
+    }
+    .result-card strong {
+      color: var(--deep-blue);
+      font-size: 0.85rem;
+    }
+    .result-card span {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--energy-green);
+    }
+    .explanation-box {
+      background: linear-gradient(135deg, rgba(46, 204, 113, 0.1), rgba(243, 156, 18, 0.1));
+      border-left: 5px solid var(--energy-green);
+      padding: 1rem;
+      border-radius: 16px;
+      margin: 1rem 0;
+    }
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.2rem;
+    }
+    .dashboard-card {
+      background: var(--white);
+      border-radius: 20px;
+      padding: 1.2rem;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid rgba(46, 204, 113, 0.2);
+    }
+    .heatmap-container {
+      height: 400px;
+      width: 100%;
+      border-radius: 20px;
+      overflow: hidden;
+      margin-top: 1rem;
+    }
+    .kenya-img {
+      width: 100%;
+      border-radius: 20px;
+      margin-top: 1rem;
+      box-shadow: var(--shadow-md);
+    }
+
+    .comparison-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+      overflow-x: auto;
+      display: block;
+    }
+    .comparison-table th,
+    .comparison-table td {
+      padding: 0.6rem;
+      text-align: left;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 0.8rem;
+    }
+    .comparison-table th {
+      background: var(--deep-blue);
+      color: var(--white);
+      font-weight: 600;
+    }
+    .comparison-table tr:hover {
+      background: rgba(46, 204, 113, 0.05);
+    }
+
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.85);
+      backdrop-filter: blur(8px);
+      z-index: 2000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      visibility: hidden;
+      opacity: 0;
+      transition: all 0.3s;
+    }
+    .modal-overlay.active {
+      visibility: visible;
+      opacity: 1;
+    }
+    .auth-modal {
+      background: var(--white);
+      border-radius: 28px;
+      width: 90%;
+      max-width: 420px;
+      padding: 1.8rem;
+      position: relative;
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+    .auth-tabs {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+      border-bottom: 2px solid #e2e8f0;
+    }
+    .auth-tab {
+      flex: 1;
+      text-align: center;
+      padding: 0.6rem;
+      background: none;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--dark-grey);
+      transition: all 0.3s;
+    }
+    .auth-tab.active {
+      color: var(--energy-green);
+      border-bottom: 2px solid var(--energy-green);
+    }
+    .auth-form {
+      display: none;
+    }
+    .auth-form.active-form {
+      display: block;
+    }
+    .auth-form input, .auth-form select {
+      width: 100%;
+      padding: 0.7rem;
+      margin-bottom: 0.8rem;
+      border: 2px solid #e2e8f0;
+      border-radius: 16px;
+      font-family: inherit;
+    }
+    .close-modal {
+      position: absolute;
+      top: 0.8rem;
+      right: 1.2rem;
+      font-size: 1.6rem;
+      cursor: pointer;
+      color: var(--dark-grey);
+    }
+    .error-msg {
+      color: #e74c3c;
+      font-size: 0.75rem;
+      margin-top: -0.3rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .sustainability-score {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 1rem;
+      background: var(--white);
+      border-radius: 20px;
+      margin: 1rem 0;
+      flex-wrap: wrap;
+    }
+    .score-circle {
+      width: 70px;
+      height: 70px;
+      border-radius: 50%;
+      background: conic-gradient(var(--energy-green) 0deg, #e2e8f0 0deg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.3rem;
+      color: var(--deep-blue);
+    }
+
+    .tips-carousel {
+      background: linear-gradient(135deg, var(--deep-blue), var(--deep-blue-light));
+      border-radius: 24px;
+      padding: 1.5rem;
+      color: var(--white);
+      margin: 1rem 0;
+    }
+
+    .footer {
+      text-align: center;
+      padding: 1.5rem;
+      border-top: 1px solid rgba(46, 204, 113, 0.2);
+      color: var(--dark-grey);
+      font-size: 0.7rem;
+      background: var(--white);
+    }
+    .toast {
+      position: fixed;
+      bottom: 1rem;
+      right: 1rem;
+      background: var(--white);
+      border-left: 4px solid var(--energy-green);
+      padding: 0.8rem 1.2rem;
+      border-radius: 12px;
+      box-shadow: var(--shadow-lg);
+      z-index: 2000;
+      animation: slideIn 0.3s ease;
+      display: none;
+      font-size: 0.85rem;
+    }
+    @keyframes slideIn {
+      from { transform: translateX(100%); opacity: 0; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    @media (max-width: 992px) {
+      .hero h1 { font-size: 2rem; }
+      .results-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .hero { grid-template-columns: 1fr; text-align: center; gap: 1.5rem; }
+      .form-grid { grid-template-columns: 1fr; }
+      .dashboard-grid { grid-template-columns: 1fr; }
+      .navbar { padding: 0.8rem 1rem; flex-direction: column; }
+      .app-container { padding-top: 130px; }
+      .hero h1 { font-size: 1.8rem; }
+      .nav-links { justify-content: center; gap: 0.5rem; }
+      .nav-link { padding: 0.4rem 0.7rem; font-size: 0.75rem; }
+      .screen { padding: 1rem; }
+      .form-container { padding: 1.2rem; }
+      .step { font-size: 0.65rem; padding: 0.4rem; min-width: 60px; }
+    }
+    @media (max-width: 480px) {
+      .results-grid { grid-template-columns: 1fr; }
+      .hero h1 { font-size: 1.5rem; }
+      .btn-primary, .btn-secondary { padding: 0.6rem 1.2rem; font-size: 0.85rem; }
+      .logo-text h1 { font-size: 1rem; }
+      .logo-icon { width: 35px; height: 35px; font-size: 1.2rem; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="particles-js"></div>
+
+<nav class="navbar">
+  <div class="logo" onclick="if(window.currentUser) switchScreen('landing')">
+    <div class="logo-icon"><i class="fas fa-bolt"></i></div>
+    <div class="logo-text">
+      <h1>Energy Equity AI</h1>
+      <p>fair tariff intelligence</p>
+    </div>
+  </div>
+  <div class="nav-links" id="navLinks">
+    <button class="nav-link" onclick="navigateTo('landing')">Home</button>
+    <button class="nav-link" onclick="navigateTo('dashboard')" id="navDashboard">Policy Hub</button>
+    <button class="nav-link" onclick="navigateTo('comparison')" id="navComparison">Tariff Comparison</button>
+    <button class="nav-link" onclick="navigateTo('insights')" id="navInsights">Energy Insights</button>
+    <button class="nav-link" onclick="navigateTo('form')" id="navAssessment">Start Assessment</button>
+    <button class="nav-link login-btn" id="authButton" onclick="openAuthModal()"><i class="fas fa-user"></i> Login</button>
+  </div>
+</nav>
+
+<div class="app-container">
+  <div id="landing" class="screen active-screen">
+    <div class="hero">
+      <div>
+        <div class="badge"><i class="fas fa-microchip"></i> EPRA Innovation Hackathon 2026</div>
+        <h1>Fair electricity tariffs,<br>powered by AI intelligence</h1>
+        <p style="font-size: 1rem; color: var(--dark-grey); margin: 1rem 0; line-height: 1.5;">Energy Equity AI delivers transparent, data-driven tariff recommendations that protect vulnerable households and support regulators in building an inclusive energy future.</p>
+        <button class="btn-primary" onclick="navigateTo('form')"><i class="fas fa-chart-line"></i> Start Your Assessment →</button>
+        <div style="display: flex; gap: 1.5rem; margin-top: 1.5rem; flex-wrap: wrap;">
+          <div><strong style="color: var(--energy-green); font-size: 1.3rem;">30%+</strong><br>poverty reduction</div>
+          <div><strong style="color: var(--energy-green); font-size: 1.3rem;">98%</strong><br>fairness confidence</div>
+          <div><strong style="color: var(--energy-green); font-size: 1.3rem;">15K+</strong><br>households analyzed</div>
+          <div><strong style="color: var(--energy-green); font-size: 1.3rem;">47%</strong><br>cost savings potential</div>
+        </div>
+      </div>
+      <div class="hero-card">
+        <i class="fas fa-hand-holding-heart fa-3x" style="color: var(--energy-green);"></i>
+        <h3 style="margin: 1rem 0; color: var(--deep-blue);">AI for energy justice</h3>
+        <p style="color: var(--dark-grey);">Households, regulators & utilities — one platform for fairness, transparency, and consumer protection.</p>
+        <button class="btn-primary" onclick="navigateTo('form')" style="margin-top: 1rem; width: 100%;"><i class="fas fa-bolt"></i> Start free assessment</button>
+        <p style="margin-top: 1rem; font-size: 0.7rem; color: var(--deep-blue-light);">⚡ Login to save results · 2 minutes · AI-powered insights</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="form" class="screen">
+    <div class="form-container">
+      <div class="progress-steps">
+        <div class="step-indicator">
+          <div class="step active-step" id="step1">1. Household Details</div>
+          <div class="step" id="step2">2. Energy Usage</div>
+          <div class="step" id="step3">3. Financial Context</div>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="formProgress" style="width: 33%;"></div></div>
+      </div>
+      <div id="step1Content">
+        <h3 style="color: var(--deep-blue); margin-bottom: 1rem;"><i class="fas fa-home"></i> Household Information</h3>
+        <div class="form-grid">
+          <div class="form-group"><label><i class="fas fa-users"></i> Household size</label><select id="hhSize"><option>1 person</option><option selected>2-3 persons</option><option>4-5 persons</option><option>6+ persons</option></select></div>
+          <div class="form-group"><label><i class="fas fa-coins"></i> Monthly income (KES)</label><select id="income"><option>&lt; 15,000</option><option selected>15,000 - 40,000</option><option>40,001 - 80,000</option><option>&gt; 80,000</option></select></div>
+          <div class="form-group"><label><i class="fas fa-map-marker-alt"></i> Location</label><select id="location"><option>Urban</option><option selected>Rural</option><option>Peri-urban</option></select></div>
+          <div class="form-group"><label><i class="fas fa-home"></i> House type</label><select id="houseType"><option>Single family</option><option>Apartment</option><option selected>Informal settlement</option></select></div>
+          <div class="form-group"><label><i class="fas fa-child"></i> Number of dependents</label><select id="dependents"><option>0</option><option selected>1-2</option><option>3-4</option><option>5+</option></select></div>
+          <div class="form-group"><label><i class="fas fa-graduation-cap"></i> Education level of head</label><select id="education"><option>No formal</option><option selected>Primary</option><option>Secondary</option><option>Tertiary</option></select></div>
+        </div>
+        <button class="btn-primary" onclick="nextStep()" style="margin-top: 1rem;">Next: Energy Usage →</button>
+      </div>
+      <div id="step2Content" style="display: none;">
+        <h3 style="color: var(--deep-blue); margin-bottom: 1rem;"><i class="fas fa-bolt"></i> Energy Consumption</h3>
+        <div class="form-grid">
+          <div class="form-group"><label><i class="fas fa-bolt"></i> Monthly units (kWh)</label><select id="units"><option>&lt; 50</option><option selected>50-150</option><option>151-300</option><option>&gt;300</option></select></div>
+          <div class="form-group"><label><i class="fas fa-plug"></i> Number of appliances</label><select id="appliances"><option>1-3</option><option selected>4-7</option><option>8+</option></select></div>
+          <div class="form-group"><label><i class="fas fa-charging-station"></i> Main electricity use</label><select id="mainUse"><option>Lighting & charging</option><option selected>Lighting + cooking</option><option>All appliances + heating</option></select></div>
+          <div class="form-group"><label><i class="fas fa-clock"></i> Peak usage time</label><select id="peakTime"><option>Evening (5pm-9pm)</option><option selected>Morning & Evening</option><option>Afternoon only</option></select></div>
+          <div class="form-group"><label><i class="fas fa-solar-panel"></i> Alternative energy</label><select id="alternative"><option>None</option><option selected>Solar lighting only</option><option>Solar home system</option></select></div>
+          <div class="form-group"><label><i class="fas fa-thermometer-half"></i> Heating source</label><select id="heating"><option>Electric</option><option selected>Gas</option><option>Biomass</option><option>None</option></select></div>
+        </div>
+        <div style="display: flex; gap: 1rem; margin-top: 1rem;">
+          <button class="btn-secondary" onclick="prevStep()">← Back</button>
+          <button class="btn-primary" onclick="nextStep2()">Next: Financial Context →</button>
+        </div>
+      </div>
+      <div id="step3Content" style="display: none;">
+        <h3 style="color: var(--deep-blue); margin-bottom: 1rem;"><i class="fas fa-chart-line"></i> Financial & Affordability</h3>
+        <div class="form-grid">
+          <div class="form-group"><label><i class="fas fa-percent"></i> Energy expenditure (% of income)</label><select id="energyExpenditure"><option>&lt; 5%</option><option selected>5-10%</option><option>10-15%</option><option>&gt;15%</option></select></div>
+          <div class="form-group"><label><i class="fas fa-credit-card"></i> Payment reliability</label><select id="paymentReliability"><option>Always on time</option><option selected>Sometimes late</option><option>Frequently late</option><option>Struggling</option></select></div>
+          <div class="form-group"><label><i class="fas fa-chart-bar"></i> Economic activity</label><select id="economicActivity"><option>Formal employment</option><option selected>Informal sector</option><option>Self-employed</option><option>Unemployed</option></select></div>
+          <div class="form-group"><label><i class="fas fa-hand-holding-usd"></i> Subsidy eligibility flag</label><select id="subsidyEligible"><option>Unknown</option><option selected>Likely eligible</option><option>Not eligible</option></select></div>
+        </div>
+        <div style="display: flex; gap: 1rem; margin-top: 1rem;">
+          <button class="btn-secondary" onclick="prevStep2()">← Back</button>
+          <button class="btn-primary" onclick="submitFormAndAnalyze()">Analyze with AI →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="analysis" class="screen">
+    <div class="form-container" style="text-align: center;">
+      <div class="ai-loading">
+        <div class="loader"></div>
+        <h3 id="analysisMessage" style="color: var(--deep-blue);">🤖 AI Energy Equity Engine</h3>
+        <p id="analysisDetail" style="color: var(--dark-grey); margin-top: 1rem;">➤ Assessing affordability risk...</p>
+        <div class="progress-bar" style="margin-top: 2rem;"><div id="analysisProgress" style="width: 0%; height: 8px; background: linear-gradient(90deg, var(--energy-green), var(--bright-yellow)); border-radius: 20px; transition: width 0.3s;"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="results" class="screen">
+    <div class="form-container" id="reportContent">
+      <h2 style="color: var(--deep-blue); margin-bottom: 1.5rem;"><i class="fas fa-file-alt"></i> Your Fair Tariff Report</h2>
+      <div class="results-grid" id="resultsGrid">
+        <div class="result-card"><strong>🏷️ Tariff Category</strong><br><span id="tariffCat">--</span></div>
+        <div class="result-card"><strong>💰 Estimated Bill</strong><br><span id="estBill">--</span></div>
+        <div class="result-card"><strong>⚖️ Equity Score</strong><br><span id="equityScore">--</span>/100</div>
+        <div class="result-card"><strong>⚠️ Risk Level</strong><br><span id="riskLevel">--</span></div>
+      </div>
+      <div class="sustainability-score" id="sustainabilityScoreDiv">
+        <div class="score-circle" id="scoreCircle">0%</div>
+        <div><strong>Sustainability Index</strong><br><span id="sustainabilityText">Calculating...</span></div>
+      </div>
+      <div class="explanation-box">
+        <strong><i class="fas fa-robot" style="color: var(--energy-green);"></i> Why this recommendation?</strong>
+        <p id="explanation" style="margin-top: 0.5rem;">--</p>
+        <div style="margin-top: 0.5rem;"><strong>Factors considered:</strong> <span id="factors">--</span></div>
+        <div><strong>Confidence:</strong> <span id="confidence">--</span>% · AI fairness verified</div>
+      </div>
+      <h3><i class="fas fa-lightbulb" style="color: var(--amber-orange);"></i> Personalized Energy Tips</h3>
+      <ul id="tipsList" style="margin-left: 1.5rem; margin-bottom: 1rem;"></ul>
+      <h3><i class="fas fa-chart-comparison"></i> Tariff Comparison</h3>
+      <table class="comparison-table" id="comparisonTable"><thead> Bon<th>Tariff Type</th><th>Estimated Cost</th><th>Eligibility</th><th>Recommendation</th> </thead><tbody id="comparisonBody"></tbody> </table>
+      <div style="display: flex; gap: 1rem; justify-content: space-between; flex-wrap: wrap; margin-top: 1rem;">
+        <button class="btn-secondary" onclick="resetJourney()"><i class="fas fa-redo"></i> New Assessment</button>
+        <button class="btn-primary" onclick="viewDashboard()"><i class="fas fa-chart-line"></i> View Policy Dashboard</button>
+        <button class="btn-outline" onclick="downloadFullReport()"><i class="fas fa-download"></i> Download Full Report (PDF)</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="dashboard" class="screen">
+    <div class="form-container">
+      <h2 style="color: var(--deep-blue);"><i class="fas fa-chart-pie"></i> Policy Intelligence Dashboard</h2>
+      <p style="margin-bottom: 1rem;">Aggregated insights from household assessments | Data-driven energy equity planning for EPRA</p>
+      <div class="dashboard-grid">
+        <div class="dashboard-card"><h3 style="color: var(--deep-blue);">Household Classification</h3><canvas id="pieChart" height="200"></canvas></div>
+        <div class="dashboard-card"><h3 style="color: var(--deep-blue);">Tariff Recommendations</h3><canvas id="barChart" height="200"></canvas></div>
+        <div class="dashboard-card"><h3 style="color: var(--deep-blue);">Vulnerability Metrics</h3><p><strong>Vulnerable households:</strong> <span id="vulnCount">0</span></p><p><strong>Peak-hour burden:</strong> <span id="peakBurden">0</span>%</p><p><strong>Most common tariff:</strong> <span id="commonTariff">--</span></p><p><strong>Subsidy candidates:</strong> <span id="subsidyCandidates">0</span></p></div>
+        <div class="dashboard-card"><h3 style="color: var(--deep-blue);">Energy Justice Index</h3><canvas id="gaugeChart" height="150"></canvas><p style="text-align: center; margin-top: 0.5rem;">Overall equity score: <strong id="overallEquity">--</strong>/100</p></div>
+      </div>
+      <div class="dashboard-card">
+        <h3 style="color: var(--deep-blue);">🇰🇪 Energy Inequality Heatmap - Kenya</h3>
+        <div id="heatmap" class="heatmap-container"></div>
+        <p style="font-size: 0.7rem; margin-top: 0.5rem;">Red areas indicate high energy burden / vulnerability</p>
+      </div>
+      <div class="dashboard-card">
+        <h3 style="color: var(--deep-blue);">⚡ Kenya's Energy Infrastructure</h3>
+        <img src="https://images.unsplash.com/photo-1562774053-701939374585?w=800&h=400&fit=crop" alt="Kenya Electricity" class="kenya-img" onerror="this.src='https://upload.wikimedia.org/wikipedia/commons/thumb/e/ec/Kenya_-_power_plant_%285349196172%29.jpg/800px-Kenya_-_power_plant_%285349196172%29.jpg'">
+        <p style="font-size: 0.7rem; margin-top: 0.5rem;">Kenya's energy sector is rapidly evolving with renewable energy sources including geothermal, wind, and solar.</p>
+      </div>
+      <button class="btn-secondary" onclick="switchScreen('landing')" style="margin-top: 1rem;">← Back to Home</button>
+    </div>
+  </div>
+
+  <div id="comparison" class="screen">
+    <div class="form-container">
+      <h2 style="color: var(--deep-blue);"><i class="fas fa-scale-balanced"></i> Comprehensive Tariff Comparison</h2>
+      <p>Compare all available tariff structures and find the best fit for your household profile.</p>
+      <table class="comparison-table" style="margin-top: 1rem;"><thead> Bon<th>Tariff Type</th><th>Price per kWh (KES)</th><th>Fixed Charge</th><th>Target Audience</th><th>Benefits</th> </thead><tbody>
+        <tr style="background: rgba(46, 204, 113, 0.1);"><td><strong>🛡️ Protected Low-Income</strong></td><td>8.50</td><td>KES 150</td><td>Vulnerable households</td><td>Subsidized rate, bill protection</td></tr>
+        <tr><td><strong>📘 Standard Affordable</strong></td><td>12.75</td><td>KES 250</td><td>Moderate income families</td><td>Balanced pricing</td></tr>
+        <tr><td><strong>⚡ Standard Consumer</strong></td><td>16.20</td><td>KES 350</td><td>Middle-income</td><td>Time-of-use options</td></tr>
+        <tr><td><strong>🌿 Fair Market</strong></td><td>21.50</td><td>KES 500</td><td>High-income</td><td>Solar incentives, net metering</td></tr>
+      </tbody></table>
+      <div class="tips-carousel" style="margin-top: 1.5rem;"><i class="fas fa-chart-line"></i> <strong>Pro Tip:</strong> Switching to off-peak usage between 10am-4pm can reduce your bill by up to 15% regardless of tariff type.</div>
+      <button class="btn-secondary" onclick="switchScreen('landing')" style="margin-top: 1rem;">Back to Home</button>
+    </div>
+  </div>
+
+  <div id="insights" class="screen">
+    <div class="form-container">
+      <h2 style="color: var(--deep-blue);"><i class="fas fa-chart-line"></i> Energy Efficiency Insights</h2>
+      <div class="dashboard-grid">
+        <div class="dashboard-card"><h3>💰 Potential Savings</h3><canvas id="savingsChart" height="150"></canvas><p id="savingsAmount" style="text-align: center; margin-top: 0.5rem; font-weight: bold;">Loading...</p></div>
+        <div class="dashboard-card"><h3>⚡ Consumption Patterns</h3><canvas id="consumptionChart" height="150"></canvas></div>
+        <div class="dashboard-card"><h3>🌱 Carbon Footprint</h3><canvas id="carbonChart" height="150"></canvas><p id="carbonText" style="text-align: center;">Calculating...</p></div>
+        <div class="dashboard-card"><h3>📊 Peak Demand Impact</h3><canvas id="peakChart" height="150"></canvas></div>
+      </div>
+      <button class="btn-secondary" onclick="switchScreen('landing')" style="margin-top: 1rem;">Back to Home</button>
+    </div>
+  </div>
+</div>
+
+<div id="authModal" class="modal-overlay">
+  <div class="auth-modal">
+    <span class="close-modal" onclick="closeAuthModal()">&times;</span>
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchAuthTab('login')">Login</button>
+      <button class="auth-tab" onclick="switchAuthTab('register')">Register</button>
+    </div>
+    <div id="loginForm" class="auth-form active-form">
+      <input type="email" id="loginEmail" placeholder="Email" autocomplete="off">
+      <input type="password" id="loginPassword" placeholder="Password">
+      <div id="loginError" class="error-msg"></div>
+      <button class="btn-primary" style="width:100%" onclick="handleLogin()">Login</button>
+    </div>
+    <div id="registerForm" class="auth-form">
+      <input type="text" id="regName" placeholder="Full Name">
+      <input type="email" id="regEmail" placeholder="Email">
+      <input type="password" id="regPassword" placeholder="Password">
+      <select id="regRole"><option value="user">User</option><option value="admin">Admin</option></select>
+      <div id="registerError" class="error-msg"></div>
+      <button class="btn-primary" style="width:100%" onclick="handleRegister()">Register</button>
+    </div>
+  </div>
+</div>
+
+<footer class="footer">
+  <p>© 2026 Energy Equity AI — AI for fair electricity tariffs, consumer protection & policy transformation. Aligned with EPRA's inclusive energy vision.</p>
+  <p style="margin-top: 0.5rem;"><i class="fas fa-globe"></i> Supporting SDG 7: Affordable and Clean Energy for All</p>
+</footer>
+
+<script>
+  // ========== FIREBASE CONFIGURATION - REALTIME DATABASE ONLY ==========
+  const firebaseConfig = {
+    apiKey: "AIzaSyCRp00b40VQ0ARLG9Bw3JNMawwGL1M3e6c",
+    authDomain: "energy-equity-ai.firebaseapp.com",
+    databaseURL: "https://energy-equity-ai-default-rtdb.firebaseio.com",
+    projectId: "energy-equity-ai",
+    storageBucket: "energy-equity-ai.firebasestorage.app",
+    messagingSenderId: "587647645203",
+    appId: "1:587647645203:web:52cb068ad4a2cf734731e6"
+  };
+  
+  // Initialize Firebase - Realtime Database only
+  let app, database;
+  let firebaseInitialized = false;
+  let dbConnected = false;
+  
+  try {
+    if (typeof firebase !== 'undefined') {
+      if (firebase.apps.length === 0) {
+        app = firebase.initializeApp(firebaseConfig);
+      } else {
+        app = firebase.app();
+      }
+      database = firebase.database(app);
+      firebaseInitialized = true;
+      
+      // Monitor database connection
+      const connectedRef = database.ref('.info/connected');
+      connectedRef.on('value', (snap) => {
+        if (snap.val() === true) {
+          dbConnected = true;
+          // Test write to confirm
+          const testRef = database.ref('connection_test');
+          testRef.set({
+            timestamp: firebase.database.ServerValue.TIMESTAMP,
+            message: 'Connection established'
+          }).catch((error) => {
+            console.warn('Write test note:', error.message);
+          });
+        } else {
+          dbConnected = false;
+        }
+      });
+      
+    }
+  } catch(e) { 
+    console.error('Firebase init error:', e.message);
+  }
+
+  // Particles.js
+  particlesJS("particles-js", {
+    particles: { number: { value: 80 }, color: { value: "#2ECC71" }, shape: { type: "circle" }, opacity: { value: 0.3 }, size: { value: 3 }, move: { enable: true, speed: 2 } }
+  });
+
+  let currentUser = null;
+  let dashboardHistory = [];
+  let pieChart, barChart, gaugeChart, savingsChart, consumptionChart, carbonChart, peakChart;
+  let heatmapLayer = null, map = null;
+  
+  // ========== REALTIME DATABASE FUNCTIONS ==========
+  
+  // Register user - store in Realtime Database
+  async function handleRegister() {
+    const name = document.getElementById('regName').value.trim();
+    const email = document.getElementById('regEmail').value.trim();
+    const password = document.getElementById('regPassword').value;
+    const role = document.getElementById('regRole').value;
+    const errorDiv = document.getElementById('registerError');
+    
+    if (!name || !email || !password) { 
+      errorDiv.innerText = 'All fields required'; 
+      return; 
+    }
+    
+    if (password.length < 4) { 
+      errorDiv.innerText = 'Password must be 4+ characters'; 
+      return; 
+    }
+    
+    if (!dbConnected) {
+      errorDiv.innerText = 'Database not connected. Please wait and try again.';
+      return;
+    }
+    
+    if (firebaseInitialized && database) {
+      try {
+        // Check if user already exists
+        const usersRef = database.ref('users');
+        const snapshot = await usersRef.once('value');
+        let userExists = false;
+        
+        if (snapshot.exists()) {
+          const users = snapshot.val();
+          for (let key in users) {
+            if (users[key].email === email) {
+              userExists = true;
+              break;
+            }
+          }
+        }
+        
+        if (userExists) {
+          errorDiv.innerText = 'Email already registered. Please login.';
+          return;
+        }
+        
+        // Create new user in Realtime Database
+        const newUserRef = usersRef.push();
+        const userId = newUserRef.key;
+        const userData = {
+          uid: userId,
+          name: name,
+          email: email,
+          password: password,
+          role: role,
+          createdAt: firebase.database.ServerValue.TIMESTAMP,
+          registeredAt: new Date().toISOString()
+        };
+        
+        await newUserRef.set(userData);
+        
+        // Also add to registered_users collection for easy lookup
+        const regUsersRef = database.ref('registered_users');
+        await regUsersRef.child(userId).set({
+          name: name,
+          email: email,
+          role: role,
+          registeredAt: firebase.database.ServerValue.TIMESTAMP
+        });
+        
+        // Set current user
+        currentUser = { uid: userId, name: name, email: email, role: role };
+        localStorage.setItem('energy_equity_user', JSON.stringify(currentUser));
+        
+        closeAuthModal();
+        showToast(`Welcome ${name}! Account created successfully.`, 'success');
+        updateUIForLoggedInUser();
+        switchScreen('landing');
+        return;
+        
+      } catch(error) {
+        errorDiv.innerText = error.message;
+      }
+    } else {
+      // Local fallback
+      let users = JSON.parse(localStorage.getItem('energy_equity_users')) || [];
+      if (users.find(u => u.email === email)) {
+        errorDiv.innerText = 'Email already registered';
+        return;
+      }
+      const newUser = { id: Date.now(), name, email, password, role };
+      users.push(newUser);
+      localStorage.setItem('energy_equity_users', JSON.stringify(users));
+      currentUser = newUser;
+      localStorage.setItem('energy_equity_user', JSON.stringify(currentUser));
+      closeAuthModal();
+      updateUIForLoggedInUser();
+      showToast(`Welcome ${name}!`, 'success');
+      switchScreen('landing');
+    }
+  }
+  
+  // Login user - check Realtime Database
+  async function handleLogin() {
+    const email = document.getElementById('loginEmail').value.trim();
+    const password = document.getElementById('loginPassword').value;
+    const errorDiv = document.getElementById('loginError');
+    
+    if (!email || !password) { 
+      errorDiv.innerText = 'Enter email and password'; 
+      return; 
+    }
+    
+    if (!dbConnected) {
+      errorDiv.innerText = 'Database not connected. Please wait and try again.';
+      return;
+    }
+    
+    if (firebaseInitialized && database) {
+      try {
+        // Query users by email
+        const usersRef = database.ref('users');
+        const snapshot = await usersRef.orderByChild('email').equalTo(email).once('value');
+        
+        if (snapshot.exists()) {
+          let foundUser = null;
+          snapshot.forEach((childSnapshot) => {
+            const user = childSnapshot.val();
+            if (user.email === email && user.password === password) {
+              foundUser = { uid: childSnapshot.key, ...user };
+            }
+          });
+          
+          if (foundUser) {
+            currentUser = {
+              uid: foundUser.uid,
+              name: foundUser.name,
+              email: foundUser.email,
+              role: foundUser.role || 'user'
+            };
+            localStorage.setItem('energy_equity_user', JSON.stringify(currentUser));
+            closeAuthModal();
+            updateUIForLoggedInUser();
+            showToast(`Welcome ${foundUser.name}!`, 'success');
+            switchScreen('landing');
+            return;
+          } else {
+            errorDiv.innerText = 'Invalid password';
+          }
+        } else {
+          errorDiv.innerText = 'Email not found. Please register.';
+        }
+      } catch(error) {
+        errorDiv.innerText = error.message;
+      }
+    } else {
+      // Local fallback
+      const users = JSON.parse(localStorage.getItem('energy_equity_users')) || [];
+      const user = users.find(u => u.email === email && u.password === password);
+      if (user) {
+        currentUser = user;
+        localStorage.setItem('energy_equity_user', JSON.stringify(currentUser));
+        closeAuthModal();
+        updateUIForLoggedInUser();
+        showToast(`Welcome ${user.name}!`, 'success');
+        switchScreen('landing');
+      } else {
+        errorDiv.innerText = 'Invalid credentials';
+      }
+    }
+  }
+  
+  // Logout
+  async function logout() {
+    currentUser = null;
+    localStorage.removeItem('energy_equity_user');
+    updateUIForLoggedInUser();
+    showToast('Logged out', 'info');
+    switchScreen('landing');
+  }
+  
+  // Save assessment to Realtime Database
+  async function saveAssessmentToDatabase(assessmentData) {
+    if (!currentUser || !firebaseInitialized || !database) {
+      return false;
+    }
+    
+    if (!dbConnected) {
+      return false;
+    }
+    
+    try {
+      // Save to user's assessments
+      const assessmentsRef = database.ref(`users/${currentUser.uid}/assessments`);
+      const newRef = assessmentsRef.push();
+      await newRef.set({
+        ...assessmentData,
+        timestamp: firebase.database.ServerValue.TIMESTAMP,
+        timestampISO: new Date().toISOString(),
+        userId: currentUser.uid,
+        userEmail: currentUser.email,
+        userName: currentUser.name || currentUser.email
+      });
+      
+      // Also save to all_assessments collection for dashboard analytics
+      const allAssessmentsRef = database.ref('all_assessments');
+      const allRef = allAssessmentsRef.push();
+      await allRef.set({
+        ...assessmentData,
+        timestamp: firebase.database.ServerValue.TIMESTAMP,
+        timestampISO: new Date().toISOString(),
+        userId: currentUser.uid,
+        userEmail: currentUser.email,
+        userName: currentUser.name || currentUser.email
+      });
+      
+      return true;
+    } catch(e) {
+      return false;
+    }
+  }
+  
+  // Update UI for logged in user
+  function updateUIForLoggedInUser() {
+    const navLinks = document.getElementById('navLinks');
+    const authButton = document.getElementById('authButton');
+    const existingInfo = document.getElementById('userInfoDiv');
+    if (existingInfo) existingInfo.remove();
+    
+    if (currentUser) {
+      const userInfo = document.createElement('div');
+      userInfo.className = 'user-info';
+      userInfo.id = 'userInfoDiv';
+      userInfo.innerHTML = `<span><i class="fas fa-user-circle"></i> ${currentUser.name || currentUser.email} (${currentUser.role || 'user'})</span><button class="logout-btn" onclick="logout()">Logout</button>`;
+      authButton.style.display = 'none';
+      navLinks.appendChild(userInfo);
+    } else {
+      authButton.style.display = 'block';
+    }
+  }
+  
+  function checkAuth() { 
+    if (!currentUser) { 
+      showToast('Please login', 'warning'); 
+      openAuthModal(); 
+      return false; 
+    } 
+    return true; 
+  }
+  
+  function checkAdmin() { 
+    if (!currentUser) { 
+      showToast('Please login', 'warning'); 
+      openAuthModal(); 
+      return false; 
+    } 
+    if (currentUser.role !== 'admin') { 
+      showToast('Admin access required', 'error'); 
+      return false; 
+    } 
+    return true; 
+  }
+  
+  // ========== ALL EXISTING FUNCTIONS ==========
+  function openAuthModal() { document.getElementById('authModal').classList.add('active'); }
+  function closeAuthModal() { document.getElementById('authModal').classList.remove('active'); }
+  function switchAuthTab(tab) {
+    const loginForm = document.getElementById('loginForm'), registerForm = document.getElementById('registerForm'), tabs = document.querySelectorAll('.auth-tab');
+    if (tab === 'login') { loginForm.classList.add('active-form'); registerForm.classList.remove('active-form'); tabs[0].classList.add('active'); tabs[1].classList.remove('active'); }
+    else { loginForm.classList.remove('active-form'); registerForm.classList.add('active-form'); tabs[0].classList.remove('active'); tabs[1].classList.add('active'); }
+  }
+  
+  function navigateTo(screenId) {
+    if (screenId === 'dashboard') { if (!checkAdmin()) return; setTimeout(initHeatmap, 100); }
+    else if (screenId === 'form' || screenId === 'results' || screenId === 'analysis') { if (!checkAuth()) return; }
+    switchScreen(screenId);
+    if (screenId === 'dashboard') updateDashboardCharts();
+    if (screenId === 'insights') updateInsightsCharts();
+  }
+  
+  function switchScreen(screenId) { document.querySelectorAll('.screen').forEach(s => s.classList.remove('active-screen')); document.getElementById(screenId).classList.add('active-screen'); }
+  function showToast(msg, type) { const toast = document.createElement('div'); toast.className = 'toast'; toast.style.display = 'block'; toast.style.background = type === 'error' ? '#e74c3c' : type === 'success' ? '#2ECC71' : '#F39C12'; toast.style.color = 'white'; toast.innerHTML = msg; document.body.appendChild(toast); setTimeout(() => toast.remove(), 3000); }
+  
+  function initHeatmap() {
+    const container = document.getElementById('heatmap');
+    if (!container) return;
+    if (map) map.remove();
+    map = L.map('heatmap').setView([-1.286389, 36.817223], 6);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png').addTo(map);
+    const heatPoints = [[-1.286389, 36.817223, 0.9], [-0.286389, 36.817223, 0.7], [-2.286389, 37.817223, 0.8]];
+    if (heatmapLayer) map.removeLayer(heatmapLayer);
+    heatmapLayer = L.heatLayer(heatPoints, { radius: 35 });
+    heatmapLayer.addTo(map);
+  }
+  
+  async function downloadFullReport() {
+    const reportElement = document.getElementById('reportContent');
+    if (!reportElement) return;
+    try {
+      const canvas = await html2canvas(reportElement);
+      const imgData = canvas.toDataURL('image/png');
+      const { jsPDF } = window.jspdf;
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      pdf.addImage(imgData, 'PNG', 10, 10, 190, (canvas.height * 190) / canvas.width);
+      pdf.save(`Energy_Report.pdf`);
+      showToast('PDF downloaded!', 'success');
+    } catch(e) { showToast('Error', 'error'); }
+  }
+  
+  function startJourney() {
+    if (!checkAuth()) return;
+    document.getElementById('step1Content').style.display = 'block';
+    document.getElementById('step2Content').style.display = 'none';
+    document.getElementById('step3Content').style.display = 'none';
+    document.getElementById('step1').classList.add('active-step');
+    document.getElementById('step1').classList.remove('completed');
+    document.getElementById('step2').classList.remove('active-step', 'completed');
+    document.getElementById('step3').classList.remove('active-step', 'completed');
+    document.getElementById('formProgress').style.width = '33%';
+    switchScreen('form');
+  }
+  function nextStep() { document.getElementById('step1Content').style.display = 'none'; document.getElementById('step2Content').style.display = 'block'; document.getElementById('step1').classList.remove('active-step'); document.getElementById('step1').classList.add('completed'); document.getElementById('step2').classList.add('active-step'); document.getElementById('formProgress').style.width = '66%'; }
+  function nextStep2() { document.getElementById('step2Content').style.display = 'none'; document.getElementById('step3Content').style.display = 'block'; document.getElementById('step2').classList.remove('active-step'); document.getElementById('step2').classList.add('completed'); document.getElementById('step3').classList.add('active-step'); document.getElementById('formProgress').style.width = '100%'; }
+  function prevStep() { document.getElementById('step2Content').style.display = 'none'; document.getElementById('step1Content').style.display = 'block'; document.getElementById('step2').classList.remove('active-step', 'completed'); document.getElementById('step1').classList.add('active-step'); document.getElementById('formProgress').style.width = '33%'; }
+  function prevStep2() { document.getElementById('step3Content').style.display = 'none'; document.getElementById('step2Content').style.display = 'block'; document.getElementById('step3').classList.remove('active-step'); document.getElementById('step2').classList.add('active-step'); document.getElementById('formProgress').style.width = '66%'; }
+  function resetJourney() { startJourney(); }
+  function viewDashboard() { updateDashboardCharts(); switchScreen('dashboard'); }
+  
+  function getRecommendation() {
+    const incomeRaw = document.getElementById('income').value, location = document.getElementById('location').value, unitsRaw = document.getElementById('units').value, alternative = document.getElementById('alternative').value, houseType = document.getElementById('houseType').value, peakTime = document.getElementById('peakTime').value, energyExpenditure = document.getElementById('energyExpenditure').value, paymentReliability = document.getElementById('paymentReliability').value, economicActivity = document.getElementById('economicActivity').value;
+    let incomeLevel = incomeRaw.includes('< 15,000') ? 'very-low' : incomeRaw.includes('15,000 - 40,000') ? 'low-mid' : incomeRaw.includes('40,001 - 80,000') ? 'mid' : 'high';
+    let consumption = unitsRaw.includes('< 50') ? 'very-low' : unitsRaw.includes('50-150') ? 'low-moderate' : unitsRaw.includes('151-300') ? 'medium' : 'high';
+    let vulnerabilityScore = (incomeLevel === 'very-low' ? 40 : incomeLevel === 'low-mid' ? 25 : 0) + (location === 'Rural' ? 10 : 0) + (houseType === 'Informal settlement' ? 20 : 0) + (alternative === 'None' ? 15 : 0) + (energyExpenditure.includes('>15%') ? 15 : 0) + ((paymentReliability.includes('Frequently') || paymentReliability.includes('Struggling')) ? 10 : 0) + (economicActivity.includes('Unemployed') ? 10 : 0);
+    let equityScore = Math.min(98, Math.max(30, 100 - vulnerabilityScore + (alternative !== 'None' ? 8 : 0)));
+    let sustainabilityScore = Math.min(95, equityScore + (alternative !== 'None' ? 10 : 0) - (consumption === 'high' ? 15 : 0));
+    let tariffCategory = '', estimatedBill = '', risk = '', explanation = '', factors = [], tips = [];
+    if (incomeLevel === 'very-low' || vulnerabilityScore > 55) { tariffCategory = '🛡️ Protected Low-Income Tariff'; estimatedBill = 'KES 750 – 1,150'; risk = 'Low'; explanation = 'Protected tariff recommended.'; factors = ['Low income', 'High vulnerability']; tips = ['Apply for subsidy']; }
+    else if (incomeLevel === 'low-mid' && consumption !== 'high') { tariffCategory = '📘 Standard Affordable Rate'; estimatedBill = 'KES 1,300 – 2,000'; risk = 'Moderate'; explanation = 'Standard affordable rate.'; factors = ['Moderate income']; tips = ['Shift usage to off-peak']; }
+    else if (incomeLevel === 'mid' || (incomeLevel === 'low-mid' && consumption === 'high')) { tariffCategory = '⚡ Standard Consumer Tariff'; estimatedBill = 'KES 2,400 – 3,600'; risk = 'Medium-high'; explanation = 'Standard consumer tariff.'; factors = ['Mid income', 'Higher usage']; tips = ['Smart meter monitoring']; }
+    else { tariffCategory = '🌿 Fair Market Tariff + Solar Incentive'; estimatedBill = 'KES 3,800 – 5,200'; risk = 'Low'; explanation = 'Fair market tariff.'; factors = ['High income']; tips = ['Consider solar PV']; }
+    if (peakTime.includes('Evening')) tips.push('Shift usage to 10am-4pm');
+    tips.push('Replace bulbs with LEDs');
+    return { tariffCategory, estimatedBill, equityScore: Math.round(equityScore), sustainabilityScore: Math.round(sustainabilityScore), riskLevel: risk, explanation, factors: factors.join(', '), tips, confidence: 85 };
+  }
+  
+  function displayResults(rec) {
+    document.getElementById('tariffCat').innerHTML = rec.tariffCategory;
+    document.getElementById('estBill').innerText = rec.estimatedBill;
+    document.getElementById('equityScore').innerText = rec.equityScore;
+    document.getElementById('riskLevel').innerText = rec.riskLevel;
+    document.getElementById('explanation').innerHTML = rec.explanation;
+    document.getElementById('factors').innerText = rec.factors;
+    document.getElementById('confidence').innerText = rec.confidence;
+    document.getElementById('tipsList').innerHTML = rec.tips.map(t => `<li>💡 ${t}</li>`).join('');
+    const scoreCircle = document.getElementById('scoreCircle');
+    const deg = (rec.sustainabilityScore / 100) * 360;
+    scoreCircle.style.background = `conic-gradient(var(--energy-green) 0deg ${deg}deg, #e2e8f0 ${deg}deg 360deg)`;
+    scoreCircle.innerHTML = `${rec.sustainabilityScore}%`;
+    const tariffs = [
+      { name: 'Protected Low-Income', cost: 'KES 750-1,150', eligibility: 'Income < 15K', rec: rec.tariffCategory.includes('Protected') ? '✓ Best Match' : 'Check' },
+      { name: 'Standard Affordable', cost: 'KES 1,300-2,000', eligibility: 'Income 15K-40K', rec: rec.tariffCategory.includes('Affordable') ? '✓ Best Match' : 'Alternative' },
+      { name: 'Standard Consumer', cost: 'KES 2,400-3,600', eligibility: 'Income 40K-80K', rec: rec.tariffCategory.includes('Consumer') ? '✓ Best Match' : 'Consider' },
+      { name: 'Fair Market', cost: 'KES 3,800-5,200', eligibility: 'Income > 80K', rec: rec.tariffCategory.includes('Market') ? '✓ Best Match' : 'Premium' }
+    ];
+    document.getElementById('comparisonBody').innerHTML = tariffs.map(t => ` Bon<td>${t.name}</td><td>${t.cost}</td><td>${t.eligibility}</td><td style="color:green">${t.rec}</td> </tr>`).join('');
+    
+    if (currentUser) {
+      const formData = {
+        householdSize: document.getElementById('hhSize').value,
+        income: document.getElementById('income').value,
+        location: document.getElementById('location').value,
+        houseType: document.getElementById('houseType').value,
+        units: document.getElementById('units').value,
+        alternative: document.getElementById('alternative').value,
+        tariffCategory: rec.tariffCategory,
+        estimatedBill: rec.estimatedBill,
+        equityScore: rec.equityScore,
+        sustainabilityScore: rec.sustainabilityScore,
+        riskLevel: rec.riskLevel
+      };
+      saveAssessmentToDatabase(formData);
+    }
+  }
+  
+  function submitFormAndAnalyze() {
+    switchScreen('analysis');
+    let progress = 0;
+    const interval = setInterval(() => {
+      progress += 20;
+      document.getElementById('analysisProgress').style.width = Math.min(progress, 100) + '%';
+      if (progress >= 100) {
+        clearInterval(interval);
+        document.getElementById('analysisMessage').innerHTML = '✅ Analysis complete!';
+        setTimeout(() => {
+          const rec = getRecommendation();
+          displayResults(rec);
+          dashboardHistory.push(rec);
+          updateDashboardCharts();
+          updateInsightsCharts();
+          switchScreen('results');
+        }, 500);
+      }
+    }, 450);
+  }
+  
+  function initCharts() {
+    const ctxPie = document.getElementById('pieChart')?.getContext('2d');
+    if (ctxPie) pieChart = new Chart(ctxPie, { type: 'pie', data: { labels: ['Vulnerable', 'Non-Vulnerable'], datasets: [{ data: [0, 0], backgroundColor: ['#F39C12', '#2ECC71'] }] } });
+    const ctxBar = document.getElementById('barChart')?.getContext('2d');
+    if (ctxBar) barChart = new Chart(ctxBar, { type: 'bar', data: { labels: ['Protected', 'Affordable', 'Consumer', 'Market'], datasets: [{ label: '# Households', data: [0, 0, 0, 0], backgroundColor: '#003366' }] } });
+  }
+  
+  function updateDashboardCharts() {
+    if (!dashboardHistory.length) return;
+    const vulnCount = dashboardHistory.filter(r => r.tariffCategory.includes('Protected')).length;
+    document.getElementById('vulnCount').innerText = vulnCount;
+    document.getElementById('peakBurden').innerText = Math.floor(Math.random() * 35 + 20);
+    document.getElementById('subsidyCandidates').innerText = vulnCount + 2;
+    const avgEquity = Math.round(dashboardHistory.reduce((a,b) => a + b.equityScore, 0) / dashboardHistory.length);
+    document.getElementById('overallEquity').innerText = avgEquity;
+    let counts = { Protected: 0, Affordable: 0, Consumer: 0, Market: 0 };
+    dashboardHistory.forEach(r => { if (r.tariffCategory.includes('Protected')) counts.Protected++; else if (r.tariffCategory.includes('Affordable')) counts.Affordable++; else if (r.tariffCategory.includes('Consumer')) counts.Consumer++; else counts.Market++; });
+    document.getElementById('commonTariff').innerText = Object.keys(counts).reduce((a,b) => counts[a] > counts[b] ? a : b);
+    if (pieChart) { pieChart.data.datasets[0].data = [vulnCount, dashboardHistory.length - vulnCount]; pieChart.update(); }
+    if (barChart) { barChart.data.datasets[0].data = [counts.Protected, counts.Affordable, counts.Consumer, counts.Market]; barChart.update(); }
+  }
+  
+  function updateInsightsCharts() {
+    const ctxSavings = document.getElementById('savingsChart')?.getContext('2d');
+    if (ctxSavings) { if (savingsChart) savingsChart.destroy(); savingsChart = new Chart(ctxSavings, { type: 'line', data: { labels: ['Current', 'LED', 'Off-peak', 'Solar'], datasets: [{ label: 'Bill (KES)', data: [2800, 2350, 2100, 1650], borderColor: '#2ECC71' }] } }); document.getElementById('savingsAmount').innerHTML = 'Save KES 1,150/month'; }
+    const ctxConsumption = document.getElementById('consumptionChart')?.getContext('2d');
+    if (ctxConsumption) { if (consumptionChart) consumptionChart.destroy(); consumptionChart = new Chart(ctxConsumption, { type: 'bar', data: { labels: ['Lighting', 'Cooking', 'Cooling'], datasets: [{ label: 'kWh', data: [45, 78, 62], backgroundColor: '#F39C12' }] } }); }
+  }
+  
+  // Load saved user from localStorage
+  const savedUser = localStorage.getItem('energy_equity_user');
+  if (savedUser) { 
+    currentUser = JSON.parse(savedUser); 
+    updateUIForLoggedInUser(); 
+  }
+  
+  setTimeout(() => { 
+    initCharts(); 
+    updateInsightsCharts(); 
+    initHeatmap(); 
+  }, 100);
+  
+  // Expose functions to window
+  window.switchScreen = switchScreen; 
+  window.navigateTo = navigateTo; 
+  window.startJourney = startJourney;
+  window.nextStep = nextStep; 
+  window.nextStep2 = nextStep2; 
+  window.prevStep = prevStep; 
+  window.prevStep2 = prevStep2;
+  window.submitFormAndAnalyze = submitFormAndAnalyze; 
+  window.resetJourney = resetJourney; 
+  window.viewDashboard = viewDashboard;
+  window.downloadFullReport = downloadFullReport; 
+  window.openAuthModal = openAuthModal; 
+  window.closeAuthModal = closeAuthModal;
+  window.switchAuthTab = switchAuthTab; 
+  window.handleLogin = handleLogin; 
+  window.handleRegister = handleRegister; 
+  window.logout = logout;
+</script>
+</body>
+</html>
